@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>RYUU — Rise of the Dragon Koi</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;900&family=Noto+Serif+JP:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body { width:100%; height:100%; overflow:hidden; background:#000; font-family:'Cinzel',serif; }
+#c { display:block; margin:0 auto; touch-action:none; }
+
+/* LOADING */
+#loader {
+  position:fixed; inset:0; z-index:999;
+  background:radial-gradient(ellipse at 50% 55%, #0c1f35 0%, #060912 70%, #000 100%);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden;
+}
+.ld-bg { position:absolute; inset:0; pointer-events:none; }
+.ld-circle {
+  position:absolute; border-radius:50%; border:1px solid rgba(192,57,43,0.15);
+  top:50%; left:50%; transform:translate(-50%,-50%);
+  animation:circleGrow 3s ease-out infinite;
+}
+@keyframes circleGrow { 0%{width:0;height:0;opacity:.8} 100%{width:700px;height:700px;opacity:0} }
+.ld-fish {
+  position:absolute; width:8px; height:5px; border-radius:50%; background:rgba(192,57,43,0.4);
+  animation:fishFloat linear infinite;
+}
+@keyframes fishFloat {
+  0%  {transform:translateX(-10px) translateY(110vh) rotate(-20deg);opacity:0}
+  10% {opacity:1} 90%{opacity:.6}
+  100%{transform:translateX(var(--dx)) translateY(-10vh) rotate(20deg);opacity:0}
+}
+.ld-kanji {
+  font-family:'Noto Serif JP',serif; font-size:clamp(90px,22vw,160px);
+  color:transparent; -webkit-text-stroke:1px rgba(192,57,43,0.18);
+  position:absolute; animation:kanjiBreath 4s ease-in-out infinite; user-select:none; pointer-events:none;
+}
+@keyframes kanjiBreath {0%,100%{opacity:.15;transform:scale(1) rotate(-2deg)} 50%{opacity:.3;transform:scale(1.04) rotate(2deg)}}
+.ld-title {
+  font-family:'Cinzel Decorative',serif; font-size:clamp(52px,16vw,100px);
+  color:#fff; letter-spacing:.3em; animation:titlePulse 2s ease-in-out infinite alternate; position:relative; z-index:2;
+}
+@keyframes titlePulse {
+  from{text-shadow:0 0 40px rgba(192,57,43,.6),0 0 80px rgba(192,57,43,.2)}
+  to  {text-shadow:0 0 90px rgba(192,57,43,1),0 0 180px rgba(192,57,43,.5),0 0 260px rgba(240,192,64,.2)}
+}
+.ld-sub { font-family:'Noto Serif JP',serif; font-size:clamp(9px,2.5vw,13px); color:rgba(240,192,64,.75); letter-spacing:.5em; margin-top:10px; position:relative; z-index:2; }
+.ld-line { width:180px; height:1px; background:linear-gradient(90deg,transparent,#c0392b,#f0c040,#c0392b,transparent); margin:24px auto; position:relative; z-index:2; }
+.ld-bar-wrap { width:clamp(200px,55vw,300px); height:3px; background:rgba(255,255,255,.08); border-radius:2px; overflow:hidden; position:relative; z-index:2; }
+.ld-bar { height:100%; width:0%; background:linear-gradient(90deg,#c0392b,#f0c040); border-radius:2px; transition:width .08s linear; box-shadow:0 0 12px rgba(240,192,64,.8); }
+.ld-msg { font-size:10px; color:rgba(255,255,255,.35); letter-spacing:.3em; margin-top:12px; position:relative; z-index:2; }
+.ld-quote { font-family:'Noto Serif JP',serif; font-size:clamp(9px,2vw,11px); color:rgba(255,255,255,.18); position:absolute; bottom:30px; letter-spacing:.12em; font-style:italic; }
+
+/* MUSIC BUTTON */
+#musicBtn {
+  position:fixed; top:12px; right:12px; width:44px; height:44px; border-radius:50%;
+  background:rgba(8,12,28,.9); border:1px solid rgba(192,57,43,.5);
+  cursor:pointer; z-index:500; display:flex; align-items:center; justify-content:center;
+  font-size:18px; transition:all .25s; box-shadow:0 0 16px rgba(192,57,43,.25); backdrop-filter:blur(8px);
+}
+#musicBtn:hover { border-color:#c0392b; box-shadow:0 0 24px rgba(192,57,43,.6); transform:scale(1.08); }
+
+/* MUSIC PANEL */
+#musicPanel {
+  position:fixed; top:64px; right:12px; width:248px;
+  background:rgba(6,9,22,.97); border:1px solid rgba(192,57,43,.4); border-radius:14px;
+  padding:18px 16px; z-index:499; display:none;
+  box-shadow:0 10px 50px rgba(0,0,0,.8),0 0 30px rgba(192,57,43,.1);
+  backdrop-filter:blur(20px); animation:panelIn .2s ease;
+}
+@keyframes panelIn { from{opacity:0;transform:translateY(-8px) scale(.97)} to{opacity:1;transform:none} }
+.mp-title { font-size:8px; letter-spacing:.45em; color:rgba(240,192,64,.65); text-align:center; margin-bottom:14px; text-transform:uppercase; }
+.mp-divider { height:1px; background:linear-gradient(90deg,transparent,rgba(192,57,43,.35),transparent); margin:10px 0; }
+.mp-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:4px; }
+.mp-lbl { font-size:9px; letter-spacing:.25em; color:rgba(255,255,255,.55); }
+/* Toggle */
+.tog { width:44px; height:22px; border-radius:11px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.14); position:relative; cursor:pointer; transition:all .3s; }
+.tog.on { background:rgba(192,57,43,.45); border-color:rgba(192,57,43,.8); box-shadow:0 0 10px rgba(192,57,43,.4); }
+.tog-thumb { position:absolute; top:2px; left:2px; width:16px; height:16px; border-radius:50%; background:#fff; transition:transform .3s; box-shadow:0 1px 4px rgba(0,0,0,.4); }
+.tog.on .tog-thumb { transform:translateX(22px); }
+/* Volume */
+.vol-row { display:flex; align-items:center; gap:8px; margin:10px 0; }
+.vol-ic { font-size:12px; }
+#volSlider {
+  flex:1; height:3px; -webkit-appearance:none; appearance:none;
+  background:rgba(255,255,255,.1); border-radius:2px; outline:none; cursor:pointer;
+}
+#volSlider::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; border-radius:50%; background:linear-gradient(135deg,#c0392b,#f0c040); cursor:pointer; box-shadow:0 0 8px rgba(192,57,43,.6); }
+#volSlider::-moz-range-thumb { width:14px; height:14px; border-radius:50%; background:linear-gradient(135deg,#c0392b,#f0c040); cursor:pointer; border:none; }
+/* Tracks */
+.mp-trk-lbl { font-size:8px; letter-spacing:.3em; color:rgba(255,255,255,.25); margin-bottom:7px; text-transform:uppercase; }
+.mp-trk {
+  display:flex; align-items:center; gap:9px; padding:8px 9px; border-radius:8px;
+  cursor:pointer; margin-bottom:3px; border:1px solid transparent; transition:all .2s;
+}
+.mp-trk:hover { background:rgba(192,57,43,.09); border-color:rgba(192,57,43,.22); }
+.mp-trk.act { background:rgba(192,57,43,.18); border-color:rgba(192,57,43,.48); box-shadow:0 0 12px rgba(192,57,43,.14); }
+.mp-trk-n { font-size:9px; color:rgba(255,255,255,.22); width:14px; text-align:center; }
+.mp-trk.act .mp-trk-n { color:#f0c040; }
+.mp-trk-info { flex:1; }
+.mp-trk-name { font-size:10px; letter-spacing:.1em; color:rgba(255,255,255,.7); }
+.mp-trk.act .mp-trk-name { color:#fff; }
+.mp-trk-mood { font-size:8px; color:rgba(255,255,255,.28); margin-top:1px; letter-spacing:.08em; }
+.eq { display:flex; align-items:flex-end; gap:2px; height:13px; }
+.eq-b { width:3px; background:#c0392b; border-radius:1px; animation:eqa .45s ease-in-out infinite alternate; }
+.eq-b:nth-child(2){animation-delay:.12s} .eq-b:nth-child(3){animation-delay:.24s}
+@keyframes eqa { from{height:3px} to{height:12px} }
+.mp-now { font-size:8px; letter-spacing:.18em; color:rgba(240,192,64,.55); text-align:center; margin-top:9px; }
+
+/* HUD */
+#hud { position:fixed; inset:0; pointer-events:none; z-index:10; display:none; }
+.bar-bg { position:absolute; left:14px; width:clamp(110px,30vw,150px); height:5px; background:rgba(255,255,255,.07); border-radius:3px; }
+#hpBg{top:18px} #kiBg{top:31px}
+#hpFill { position:absolute; left:14px; top:18px; width:clamp(110px,30vw,150px); height:5px; background:linear-gradient(90deg,#c0392b,#e74c3c); border-radius:3px; box-shadow:0 0 10px rgba(192,57,43,.7); transition:width .15s; }
+#kiFill { position:absolute; left:14px; top:31px; width:0; height:5px; background:linear-gradient(90deg,#1abc9c,#3498db); border-radius:3px; box-shadow:0 0 10px rgba(52,152,219,.7); transition:width .15s; }
+.hlbl { position:absolute; left:14px; font-size:8px; letter-spacing:.22em; color:rgba(255,255,255,.38); }
+#hpLbl{top:10px} #kiLbl{top:23px}
+#scoreEl { position:absolute; right:60px; top:12px; font-family:'Cinzel Decorative',serif; font-size:clamp(14px,3.8vw,20px); color:#f0c040; text-shadow:0 0 20px rgba(240,192,64,.6); }
+#stageEl { position:absolute; right:60px; top:37px; font-size:8px; letter-spacing:.18em; color:rgba(255,255,255,.32); }
+/* Buttons */
+#kiBtn {
+  position:absolute; bottom:clamp(68px,12vh,108px); right:16px;
+  width:clamp(50px,12vw,60px); height:clamp(50px,12vw,60px); border-radius:50%;
+  background:rgba(26,188,156,.07); border:2px solid rgba(26,188,156,.28);
+  display:flex; align-items:center; justify-content:center;
+  font-size:8px; letter-spacing:.12em; color:rgba(26,188,156,.5);
+  pointer-events:all; cursor:pointer; text-align:center; line-height:1.3; transition:all .3s;
+}
+#kiBtn.ready {
+  background:rgba(26,188,156,.22); border-color:#1abc9c; color:#1abc9c;
+  box-shadow:0 0 28px rgba(26,188,156,.7); animation:kiBeat 1s ease-in-out infinite;
+}
+@keyframes kiBeat {0%,100%{transform:scale(1)} 50%{transform:scale(1.1)}}
+#tailCd { position:absolute; bottom:clamp(68px,12vh,108px); left:16px; width:clamp(46px,11vw,56px); height:clamp(46px,11vw,56px); pointer-events:all; cursor:pointer; }
+/* Evo */
+#evoDots { position:absolute; bottom:clamp(32px,5.5vh,50px); left:50%; transform:translateX(-50%); display:flex; gap:7px; }
+.evo-d { width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.17); transition:all .4s; }
+.evo-d.lit { background:#f0c040; border-color:#f0c040; box-shadow:0 0 10px rgba(240,192,64,.8); }
+/* Boss bar */
+#bossWrap { position:absolute; bottom:clamp(52px,9vh,76px); left:50%; transform:translateX(-50%); width:clamp(200px,56vw,275px); display:none; text-align:center; }
+#bossName { font-size:9px; letter-spacing:.28em; color:rgba(255,255,255,.42); margin-bottom:5px; }
+#bossBg { height:5px; background:rgba(255,255,255,.08); border-radius:3px; overflow:hidden; }
+#bossFill { height:100%; width:100%; background:linear-gradient(90deg,#700,#c0392b); border-radius:3px; transition:width .2s; box-shadow:0 0 10px rgba(192,57,43,.8); }
+#comboEl { position:absolute; left:50%; top:21%; transform:translateX(-50%); font-family:'Cinzel Decorative',serif; font-size:clamp(15px,4.5vw,22px); color:#f0c040; text-shadow:0 0 28px rgba(240,192,64,.9); opacity:0; transition:opacity .18s; pointer-events:none; }
+
+/* SCREENS */
+.scr { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(ellipse at 50% 50%, rgba(10,17,38,.97) 0%, rgba(4,5,16,.99) 100%); z-index:80; }
+#mainMenu{display:flex}
+.bk { font-family:'Noto Serif JP',serif; font-size:clamp(70px,20vw,130px); color:rgba(192,57,43,.09); position:absolute; pointer-events:none; user-select:none; top:50%; transform:translateY(-55%); }
+.btitle { font-family:'Cinzel Decorative',serif; font-size:clamp(46px,13vw,78px); color:#fff; letter-spacing:.3em; text-shadow:0 0 60px rgba(192,57,43,.9); animation:titlePulse 2s ease-in-out infinite alternate; position:relative; z-index:2; }
+.bsub { font-family:'Noto Serif JP',serif; font-size:clamp(9px,2.3vw,13px); color:rgba(240,192,64,.65); letter-spacing:.42em; margin:10px 0 34px; position:relative; z-index:2; }
+.mdiv { width:155px; height:1px; background:linear-gradient(90deg,transparent,#c0392b,#f0c040,#c0392b,transparent); margin:14px auto; position:relative; z-index:2; }
+.btn { font-family:'Cinzel',serif; font-size:clamp(10px,2.8vw,13px); letter-spacing:.38em; color:#fff; background:transparent; border:1px solid rgba(192,57,43,.5); padding:12px 36px; cursor:pointer; margin:6px; transition:all .28s; text-transform:uppercase; position:relative; z-index:2; overflow:hidden; }
+.btn::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg,rgba(192,57,43,.2),transparent); opacity:0; transition:opacity .28s; }
+.btn:hover { border-color:#c0392b; color:#f0c040; box-shadow:0 0 20px rgba(192,57,43,.42); }
+.btn:hover::after{opacity:1} .btn:active{transform:scale(.97)}
+.btn.pr { background:linear-gradient(135deg,rgba(192,57,43,.28),rgba(192,57,43,.09)); border-color:#c0392b; box-shadow:0 0 26px rgba(192,57,43,.28); }
+.helpbox { background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.07); border-radius:8px; padding:13px 18px; margin-top:12px; position:relative; z-index:2; display:none; }
+.hrow { display:flex; justify-content:space-between; gap:18px; margin:5px 0; }
+.hkey { font-size:9px; letter-spacing:.18em; color:rgba(240,192,64,.75); background:rgba(240,192,64,.09); border:1px solid rgba(240,192,64,.22); padding:3px 8px; border-radius:4px; }
+.hdesc { font-size:9px; letter-spacing:.13em; color:rgba(255,255,255,.38); text-align:right; }
+
+/* Boss intro */
+#bossIntro { position:fixed; inset:0; background:rgba(0,0,0,.96); display:none; flex-direction:column; align-items:center; justify-content:center; z-index:90; }
+.bi-jp { font-family:'Noto Serif JP',serif; font-size:clamp(42px,12vw,70px); color:rgba(192,57,43,.58); letter-spacing:.3em; }
+.bi-en { font-family:'Cinzel Decorative',serif; font-size:clamp(20px,6vw,40px); color:#fff; letter-spacing:.3em; text-shadow:0 0 40px rgba(192,57,43,.8); }
+.bi-desc { font-family:'Noto Serif JP',serif; font-size:clamp(10px,2.5vw,13px); color:rgba(255,255,255,.42); letter-spacing:.16em; margin:14px 0 26px; text-align:center; max-width:255px; }
+
+/* Transform */
+#transformScreen { position:fixed; inset:0; background:#000; display:none; flex-direction:column; align-items:center; justify-content:center; z-index:95; }
+.tr-stage { font-family:'Cinzel Decorative',serif; font-size:clamp(20px,6vw,32px); color:#f0c040; letter-spacing:.28em; text-shadow:0 0 50px rgba(240,192,64,.9); animation:titlePulse 1s ease-in-out infinite alternate; }
+.tr-sub { font-family:'Noto Serif JP',serif; font-size:clamp(10px,2.5vw,13px); color:rgba(255,255,255,.38); letter-spacing:.28em; margin-top:16px; }
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="ld-bg" id="ldBg">
+    <div class="ld-circle" style="animation-delay:0s"></div>
+    <div class="ld-circle" style="animation-delay:1s"></div>
+    <div class="ld-circle" style="animation-delay:2s"></div>
+  </div>
+  <div class="ld-kanji">龍</div>
+  <div class="ld-title">RYUU</div>
+  <div class="ld-sub">龍 · RISE OF THE DRAGON KOI · 龍</div>
+  <div class="ld-line"></div>
+  <div class="ld-bar-wrap"><div class="ld-bar" id="ldBar"></div></div>
+  <div class="ld-msg" id="ldMsg">AWAKENING THE RIVER...</div>
+  <div class="ld-quote">"The river does not stop for the stone. Neither does the koi."</div>
+</div>
+
+<canvas id="c"></canvas>
+
+<!-- MUSIC BTN -->
+<div id="musicBtn" onclick="togglePanel()" title="Music Settings">🎵</div>
+
+<!-- MUSIC PANEL -->
+<div id="musicPanel">
+  <div class="mp-title">♦ Music Settings ♦</div>
+  <div class="mp-row">
+    <span class="mp-lbl">MUSIC ON / OFF</span>
+    <div class="tog on" id="musicTog" onclick="toggleMusic()"><div class="tog-thumb"></div></div>
+  </div>
+  <div class="mp-divider"></div>
+  <div class="vol-row">
+    <span class="vol-ic">🔈</span>
+    <input type="range" id="volSlider" min="0" max="100" value="60" oninput="setVol(this.value)">
+    <span class="vol-ic">🔊</span>
+  </div>
+  <div class="mp-divider"></div>
+  <div class="mp-trk-lbl">Choose Track</div>
+
+  <div class="mp-trk act" id="trk0" onclick="selTrack(0)">
+    <div class="mp-trk-n">01</div>
+    <div class="mp-trk-info"><div class="mp-trk-name">RIVER OF LIFE</div><div class="mp-trk-mood">Calm · Peaceful · Koi Stage</div></div>
+    <div class="eq"><div class="eq-b" style="height:6px"></div><div class="eq-b" style="height:10px"></div><div class="eq-b" style="height:4px"></div></div>
+  </div>
+  <div class="mp-trk" id="trk1" onclick="selTrack(1)">
+    <div class="mp-trk-n">02</div>
+    <div class="mp-trk-info"><div class="mp-trk-name">DARK WATERFALL</div><div class="mp-trk-mood">Tense · Rising · Realm 2</div></div>
+    <div class="eq" style="display:none"><div class="eq-b"></div><div class="eq-b"></div><div class="eq-b"></div></div>
+  </div>
+  <div class="mp-trk" id="trk2" onclick="selTrack(2)">
+    <div class="mp-trk-n">03</div>
+    <div class="mp-trk-info"><div class="mp-trk-name">BLOOD SEA</div><div class="mp-trk-mood">Intense · Battle · Realm 3</div></div>
+    <div class="eq" style="display:none"><div class="eq-b"></div><div class="eq-b"></div><div class="eq-b"></div></div>
+  </div>
+  <div class="mp-trk" id="trk3" onclick="selTrack(3)">
+    <div class="mp-trk-n">04</div>
+    <div class="mp-trk-info"><div class="mp-trk-name">HEAVENLY GATE</div><div class="mp-trk-mood">Epic · Celestial · Realm 4</div></div>
+    <div class="eq" style="display:none"><div class="eq-b"></div><div class="eq-b"></div><div class="eq-b"></div></div>
+  </div>
+  <div class="mp-trk" id="trk4" onclick="selTrack(4)">
+    <div class="mp-trk-n">05</div>
+    <div class="mp-trk-info"><div class="mp-trk-name">DRAGON ASCENT</div><div class="mp-trk-mood">Triumphant · Final Form</div></div>
+    <div class="eq" style="display:none"><div class="eq-b"></div><div class="eq-b"></div><div class="eq-b"></div></div>
+  </div>
+  <div class="mp-now" id="mpNow">♪ Now Playing: River of Life</div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <span class="hlbl" id="hpLbl">HP</span>
+  <div class="bar-bg" id="hpBg"></div>
+  <div id="hpFill"></div>
+  <span class="hlbl" id="kiLbl">KI</span>
+  <div class="bar-bg" id="kiBg"></div>
+  <div id="kiFill"></div>
+  <div id="scoreEl">0</div>
+  <div id="stageEl">REALM I · KOI</div>
+  <canvas id="tailCd" onclick="doTail()"></canvas>
+  <div id="kiBtn" onclick="doKiBurst()">KI<br>BURST</div>
+  <div id="evoDots"></div>
+  <div id="bossWrap"><div id="bossName">BOSS</div><div id="bossBg"><div id="bossFill"></div></div></div>
+  <div id="comboEl"></div>
+</div>
+
+<!-- MAIN MENU -->
+<div class="scr" id="mainMenu">
+  <div class="bk">龍</div>
+  <div class="btitle">RYUU</div>
+  <div class="bsub">龍 · RISE OF THE DRAGON KOI</div>
+  <div class="mdiv"></div>
+  <button class="btn pr" onclick="startGame()">BEGIN JOURNEY</button>
+  <button class="btn" onclick="toggleHelp()">HOW TO PLAY</button>
+  <div class="helpbox" id="helpBox">
+    <div class="hrow"><span class="hkey">← → or DRAG</span><span class="hdesc">Move Koi</span></div>
+    <div class="hrow"><span class="hkey">SPACE / TAP</span><span class="hdesc">Bite Attack</span></div>
+    <div class="hrow"><span class="hkey">Z / TAIL ICON</span><span class="hdesc">Tail Slam AOE</span></div>
+    <div class="hrow"><span class="hkey">X / KI BURST</span><span class="hdesc">Ultimate Attack</span></div>
+    <div class="hrow"><span class="hkey">ESC</span><span class="hdesc">Pause</span></div>
+  </div>
+  <div class="mdiv" style="margin-top:14px"></div>
+  <div style="font-size:9px;color:rgba(255,255,255,.16);letter-spacing:.22em;margin-top:6px">v2.0 · WEB & MOBILE</div>
+</div>
+
+<!-- BOSS INTRO -->
+<div id="bossIntro">
+  <div class="bi-jp" id="biJp">鬼亀</div>
+  <div class="bi-en" id="biEn">ONI NO KAME</div>
+  <div class="bi-desc" id="biDesc">The Corrupted River Turtle, ancient guardian of the shallow waters.</div>
+  <div class="mdiv"></div>
+  <button class="btn pr" onclick="closeBossIntro()">FACE YOUR FATE</button>
+</div>
+
+<!-- GAME OVER -->
+<div class="scr" id="goScreen">
+  <div class="bk" style="opacity:.05;color:#c0392b">敗</div>
+  <div class="btitle" style="font-size:clamp(30px,9vw,54px);color:#c0392b" id="goTitle">FALLEN</div>
+  <div class="bsub" id="goSub">THE RIVER CLAIMS YOU</div>
+  <div style="font-family:'Cinzel Decorative',serif;font-size:clamp(17px,4.5vw,26px);color:#f0c040;margin:8px 0;position:relative;z-index:2" id="goScore">SCORE: 0</div>
+  <div class="mdiv"></div>
+  <button class="btn pr" onclick="startGame()" style="position:relative;z-index:2">TRY AGAIN</button>
+  <button class="btn" onclick="showMenu()" style="position:relative;z-index:2">MAIN MENU</button>
+</div>
+
+<!-- PAUSE -->
+<div class="scr" id="pauseScreen">
+  <div class="btitle" style="font-size:clamp(28px,8vw,50px)">PAUSED</div>
+  <div class="mdiv"></div>
+  <button class="btn pr" onclick="togglePause()">CONTINUE</button>
+  <button class="btn" onclick="showMenu()">MAIN MENU</button>
+</div>
+
+<!-- TRANSFORM -->
+<div id="transformScreen">
+  <div class="tr-stage" id="trText">AWAKENING</div>
+  <div class="tr-sub" id="trSub">The ancient power flows through you...</div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  MUSIC ENGINE (Web Audio API — no files)
+// ══════════════════════════════════════════
+let AC=null,MG=null,musicOn=true,curTrack=0,vol=.6,musicNodes=[],panelOpen=false;
+const TNAMES=['River of Life','Dark Waterfall','Blood Sea','Heavenly Gate','Dragon Ascent'];
+const TRACKS=[
+  {bpm:72, mel:[261,293,329,392,440,523,392,329], bass:[65,73,82],  pad:130, wave:'sine',     perc:false},
+  {bpm:88, mel:[294,330,349,392,440,392,330,294], bass:[73,82,110], pad:147, wave:'triangle', perc:false},
+  {bpm:110,mel:[247,277,330,370,415,370,330,247], bass:[62,74,98],  pad:123, wave:'sawtooth', perc:true},
+  {bpm:80, mel:[330,370,415,494,554,494,415,370], bass:[82,98,123], pad:165, wave:'sine',     perc:false},
+  {bpm:120,mel:[294,370,440,587,440,370,440,587], bass:[73,98,110], pad:146, wave:'triangle', perc:true},
+];
+
+function initAC(){
+  if(AC) return;
+  AC=new(window.AudioContext||window.webkitAudioContext)();
+  MG=AC.createGain(); MG.gain.value=vol; MG.connect(AC.destination);
+  playTrack(curTrack);
+}
+
+function stopMusic(){musicNodes.forEach(n=>{try{n.stop()}catch(e){}});musicNodes=[];}
+
+function playTrack(idx){
+  if(!AC||!musicOn) return;
+  stopMusic(); curTrack=idx;
+  const t=TRACKS[idx], now=AC.currentTime, beat=60/t.bpm, bars=8, total=beat*bars*4;
+
+  // PAD
+  const pad=AC.createOscillator(),padG=AC.createGain(),padF=AC.createBiquadFilter();
+  pad.type='sine'; pad.frequency.value=t.pad;
+  padF.type='lowpass'; padF.frequency.value=380; padG.gain.value=.055;
+  pad.connect(padF); padF.connect(padG); padG.connect(MG); pad.start(now);
+  const pad2=AC.createOscillator(),padG2=AC.createGain();
+  pad2.type='sine'; pad2.frequency.value=t.pad*1.5; padG2.gain.value=.025;
+  pad2.connect(padG2); padG2.connect(MG); pad2.start(now);
+
+  // MELODY
+  for(let b=0;b<bars;b++) t.mel.forEach((f,i)=>{
+    const o=AC.createOscillator(),g=AC.createGain();
+    const st=now+b*beat*4+i*beat*.5;
+    o.type='sine'; o.frequency.value=f;
+    g.gain.setValueAtTime(0,st);
+    g.gain.linearRampToValueAtTime(.11,st+.04);
+    g.gain.exponentialRampToValueAtTime(.001,st+beat*.44);
+    o.connect(g); g.connect(MG); o.start(st); o.stop(st+beat*.5);
+    musicNodes.push(o);
+  });
+
+  // BASS
+  for(let b=0;b<bars;b++) t.bass.forEach((f,i)=>{
+    const o=AC.createOscillator(),g=AC.createGain(),fi=AC.createBiquadFilter();
+    const st=now+b*beat*4+i*beat;
+    o.type='triangle'; o.frequency.value=f;
+    fi.type='lowpass'; fi.frequency.value=190; g.gain.setValueAtTime(0,st);
+    g.gain.linearRampToValueAtTime(.17,st+.02);
+    g.gain.exponentialRampToValueAtTime(.001,st+beat*.68);
+    o.connect(fi); fi.connect(g); g.connect(MG); o.start(st); o.stop(st+beat*.75);
+    musicNodes.push(o);
+  });
+
+  // PERCUSSION
+  if(t.perc) for(let b=0;b<bars;b++) for(let i=0;i<4;i++){
+    const st=now+b*beat*4+i*beat;
+    const sz=Math.floor(AC.sampleRate*.045);
+    const buf=AC.createBuffer(1,sz,AC.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let j=0;j<sz;j++) d[j]=(Math.random()*2-1)*(1-j/sz);
+    const s=AC.createBufferSource(),sg=AC.createGain(),sf=AC.createBiquadFilter();
+    s.buffer=buf; sf.type='bandpass'; sf.frequency.value=i===0?80:280;
+    sg.gain.value=i===0?.22:.08;
+    s.connect(sf); sf.connect(sg); sg.connect(MG); s.start(st);
+    musicNodes.push(s);
+  }
+
+  setTimeout(()=>{if(musicOn&&curTrack===idx) playTrack(idx);}, total*1000-80);
+  musicNodes.push(pad,pad2);
+  updateTrkUI();
+}
+
+function toggleMusic(){
+  musicOn=!musicOn;
+  document.getElementById('musicTog').classList.toggle('on',musicOn);
+  document.getElementById('musicBtn').textContent=musicOn?'🎵':'🔇';
+  musicOn? (AC&&playTrack(curTrack)) : stopMusic();
+}
+function setVol(v){ vol=v/100; if(MG) MG.gain.value=vol; }
+function selTrack(i){ curTrack=i; if(AC&&musicOn) playTrack(i); else updateTrkUI(); }
+function updateTrkUI(){
+  for(let i=0;i<5;i++){
+    const el=document.getElementById('trk'+i);
+    const eq=el.querySelector('.eq');
+    el.classList.toggle('act',i===curTrack);
+    if(eq) eq.style.display=i===curTrack?'flex':'none';
+  }
+  document.getElementById('mpNow').textContent='♪ Now Playing: '+TNAMES[curTrack];
+}
+function togglePanel(){
+  panelOpen=!panelOpen;
+  document.getElementById('musicPanel').style.display=panelOpen?'block':'none';
+  if(panelOpen) initAC();
+}
+document.addEventListener('click',e=>{
+  if(panelOpen&&!e.target.closest('#musicPanel')&&!e.target.closest('#musicBtn')){
+    panelOpen=false; document.getElementById('musicPanel').style.display='none';
+  }
+});
+
+// ══════════════════════════════════════════
+//  LOADER
+// ══════════════════════════════════════════
+(function(){
+  const bg=document.getElementById('ldBg');
+  for(let i=0;i<18;i++){
+    const f=document.createElement('div'); f.className='ld-fish';
+    f.style.left=Math.random()*100+'%';
+    f.style.animationDuration=(4+Math.random()*5)+'s';
+    f.style.animationDelay=(Math.random()*3.5)+'s';
+    f.style.setProperty('--dx',(Math.random()*80-40)+'px');
+    bg.appendChild(f);
+  }
+  const bar=document.getElementById('ldBar'),msg=document.getElementById('ldMsg');
+  const msgs=['AWAKENING THE RIVER...','SUMMONING ANCIENT SPIRITS...','PREPARING THE DRAGON GATE...','YOUR DESTINY AWAITS...'];
+  let p=0;
+  const iv=setInterval(()=>{
+    p+=Math.random()*26+9; if(p>100) p=100;
+    bar.style.width=p+'%';
+    msg.textContent=msgs[Math.min(Math.floor(p/25),3)];
+    if(p>=100){clearInterval(iv);setTimeout(()=>{const ld=document.getElementById('loader');ld.style.transition='opacity .65s';ld.style.opacity='0';setTimeout(()=>ld.style.display='none',650)},350);}
+  },72);
+})();
+
+// ══════════════════════════════════════════
+//  CANVAS
+// ══════════════════════════════════════════
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');
+let W,H;
+function resize(){const mx=Math.min(window.innerWidth,500);H=window.innerHeight;W=Math.min(mx,H/(16/9));canvas.width=W;canvas.height=H;canvas.style.width=W+'px';canvas.style.height=H+'px';}
+resize(); window.addEventListener('resize',resize);
+
+// ══════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════
+const S={MENU:0,PLAY:1,PAUSE:2,BOSS_IN:3,TRANSFORM:4,OVER:5};
+let gs=S.MENU,score=0,frame=0,evo=0,realm=1,eid=null;
+const P={x:0,y:0,w:34,h:16,hp:100,maxHp:100,ki:0,maxKi:100,spd:3.2,inv:0,atkT:0,isAtk:false,comboN:0,comboT:0,tailCd:0,swimA:0,finP:0};
+const B={x:0,y:0,w:70,h:55,hp:0,maxHp:0,vx:0,vy:0,ph:1,pT:0,pat:0,atkCd:0,alive:false,type:0,col:'#8B6914'};
+let enemies=[],bullets=[],parts=[],ripples=[],orbs=[];
+let bubbles=[],lines=[];
+for(let i=0;i<22;i++) bubbles.push({x:Math.random(),y:Math.random(),r:1+Math.random()*2.5,spd:3e-4+Math.random()*8e-4,op:.05+Math.random()*.12,dx:(Math.random()-.5)*4e-4});
+for(let i=0;i<10;i++) lines.push({y:Math.random(),spd:5e-4+Math.random()*1e-3,len:.1+Math.random()*.3,op:.03+Math.random()*.07});
+
+// ══════════════════════════════════════════
+//  SFX
+// ══════════════════════════════════════════
+function sfx(t){
+  if(!AC) return;
+  const now=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();
+  o.connect(g);g.connect(MG);
+  const p={
+    hit:{type:'square',f1:220,f2:110,t:.08,v:.13},
+    tail:{type:'sawtooth',f1:80,f2:40,t:.2,v:.18},
+    ki:{type:'sine',f1:440,f2:880,t:.3,v:.16},
+    orb:{type:'sine',f1:660,f2:990,t:.12,v:.09},
+    hurt:{type:'sawtooth',f1:150,f2:80,t:.15,v:.11},
+  }[t];
+  if(!p) return;
+  o.type=p.type; o.frequency.setValueAtTime(p.f1,now); o.frequency.exponentialRampToValueAtTime(p.f2,now+p.t);
+  g.gain.setValueAtTime(p.v,now); g.gain.exponentialRampToValueAtTime(.001,now+p.t+.02);
+  o.start(now); o.stop(now+p.t+.05);
+}
+
+// ══════════════════════════════════════════
+//  INPUT
+// ══════════════════════════════════════════
+const keys={};
+let tx=null,ty=null,tsx=null,tsy=null,touching=false,lastTap=0;
+window.addEventListener('keydown',e=>{
+  keys[e.code]=true;
+  if(e.code==='Space'){e.preventDefault();doAtk();}
+  if(e.code==='KeyZ'){e.preventDefault();doTail();}
+  if(e.code==='KeyX'){e.preventDefault();doKiBurst();}
+  if(e.code==='Escape'&&gs===S.PLAY) togglePause();
+});
+window.addEventListener('keyup',e=>{keys[e.code]=false;});
+canvas.addEventListener('touchstart',e=>{
+  e.preventDefault(); initAC(); touching=true;
+  const t=e.touches[0],r=canvas.getBoundingClientRect();
+  tx=t.clientX-r.left; ty=t.clientY-r.top; tsx=tx; tsy=ty;
+  const now=Date.now(); if(now-lastTap<280) doAtk(); lastTap=now;
+},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0],r=canvas.getBoundingClientRect();tx=t.clientX-r.left;ty=t.clientY-r.top;},{passive:false});
+canvas.addEventListener('touchend',e=>{e.preventDefault();if(tsy&&ty&&ty-tsy>55) doTail();touching=false;tx=null;ty=null;},{passive:false});
+canvas.addEventListener('click',()=>{if(gs===S.PLAY) doAtk();});
+
+// ══════════════════════════════════════════
+//  ACTIONS
+// ══════════════════════════════════════════
+function doAtk(){
+  if(gs!==S.PLAY||P.atkT>0) return;
+  initAC(); sfx('hit');
+  P.isAtk=true; P.atkT=16; P.comboN=Math.min(P.comboN+1,3); P.comboT=42;
+  addKi(8); addPts(P.x+P.w*.5,P.y,'#e74c3c',5,.7); hitCheck();
+}
+function doTail(){
+  if(gs!==S.PLAY||P.tailCd>0) return;
+  initAC(); sfx('tail'); P.tailCd=130;
+  const rng=100;
+  enemies.forEach(en=>{const d=Math.hypot(en.x-P.x,en.y-P.y);if(d<rng){en.hp-=22+P.comboN*3;score+=5;en.vx+=(en.x-P.x)*.1;en.vy+=(en.y-P.y)*.1;addPts(en.x,en.y,'#3498db',4,.8);}});
+  if(B.alive&&Math.hypot(B.x-P.x,B.y-P.y)<rng+B.w*.5){dmgBoss(14+P.comboN*4);B.vx+=(B.x-P.x)*.06;B.vy+=(B.y-P.y)*.06;}
+  addPts(P.x,P.y,'#3498db',18,1.1); addRip(P.x,P.y,100); addKi(18);
+}
+function doKiBurst(){
+  if(gs!==S.PLAY||P.ki<P.maxKi) return;
+  initAC(); sfx('ki'); P.ki=0; updateKiBar();
+  document.getElementById('kiBtn').classList.remove('ready');
+  addPts(P.x,P.y,'#1abc9c',35,1.8); addRip(P.x,P.y,180);
+  if(B.alive) dmgBoss(45+evo*5);
+  enemies.forEach(en=>en.hp-=70);
+  score+=50; document.getElementById('scoreEl').textContent=score;
+}
+function hitCheck(){
+  const ax=P.x+P.w*.55,ay=P.y,rng=52+P.comboN*7;
+  if(B.alive&&Math.hypot(B.x-ax,B.y-ay)<rng+B.w*.45) dmgBoss(12+P.comboN*5);
+  enemies.forEach(en=>{if(Math.hypot(en.x-ax,en.y-ay)<rng+en.r){en.hp-=18+P.comboN*3;score+=10;addPts(en.x,en.y,'#e74c3c',4,.7);}});
+  document.getElementById('scoreEl').textContent=score;
+}
+function dmgBoss(d){
+  B.hp=Math.max(0,B.hp-d); updateBossBar(); addPts(B.x,B.y,'#c0392b',6,.9);
+  if(B.hp<=0) defeatBoss();
+}
+function addKi(a){P.ki=Math.min(P.maxKi,P.ki+a);updateKiBar();if(P.ki>=P.maxKi) document.getElementById('kiBtn').classList.add('ready');}
+function addPts(x,y,col,n,spd){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=(.5+Math.random())*spd;parts.push({x,y,vx:Math.cos(a)*s*W*.018,vy:Math.sin(a)*s*H*.018,life:1,dec:.04+Math.random()*.04,col,sz:2+Math.random()*3});}}
+function addRip(x,y,mR){ripples.push({x,y,r:0,mR,life:1});}
+
+// ══════════════════════════════════════════
+//  SPAWN
+// ══════════════════════════════════════════
+const ET=[{col:'#e67e22',r:13,spd:1.1,hp:30,sc:20},{col:'#27ae60',r:11,spd:1.7,hp:20,sc:15},{col:'#8e44ad',r:9,spd:2.3,hp:15,sc:10}];
+function spawnE(){const t=ET[Math.floor(Math.random()*Math.min(realm+1,3))];const l=Math.random()<.5;enemies.push({x:l?-t.r:W+t.r,y:H*.1+Math.random()*H*.65,vx:l?t.spd:-t.spd,vy:(Math.random()-.5)*.8,r:t.r,hp:t.hp+realm*5,mHp:t.hp+realm*5,col:t.col,sc:t.sc,ph:Math.random()*Math.PI*2});}
+function spawnOrb(){const ki=Math.random()<.7;orbs.push({x:W*.1+Math.random()*W*.8,y:H*.15+Math.random()*H*.6,r:8,life:320,col:ki?'#f0c040':'#1abc9c',type:ki?'ki':'hp',bob:Math.random()*Math.PI*2});}
+
+const BDATA=[
+  {jp:'鬼亀',en:'ONI NO KAME', desc:'The Corrupted River Turtle',     hp:180,col:'#8B6914',w:75,h:55},
+  {jp:'蛇龍',en:'HEBI RYUU',   desc:'The Serpent Who Guards The Gate',hp:260,col:'#5B0E91',w:88,h:32},
+  {jp:'甲神',en:'KAIJIN',      desc:'The Crayfish Demigod of Lava',   hp:360,col:'#C0392B',w:95,h:65},
+  {jp:'雷神子',en:'RAIJIN NO KO',desc:"The Storm God's Fury",         hp:460,col:'#2980B9',w:88,h:75},
+];
+let bossT=0,bossSpawned=false;
+
+function spawnBoss(){
+  const bd=BDATA[Math.min(realm-1,3)];
+  B.x=W*.75;B.y=H*.3;B.w=bd.w;B.h=bd.h;B.hp=bd.hp+evo*18;B.maxHp=B.hp;
+  B.vx=-.4;B.vy=.2;B.ph=1;B.pT=0;B.pat=0;B.atkCd=70;B.alive=true;B.type=Math.min(realm-1,3);B.col=bd.col;
+  gs=S.BOSS_IN;
+  document.getElementById('biJp').textContent=bd.jp;
+  document.getElementById('biEn').textContent=bd.en;
+  document.getElementById('biDesc').textContent=bd.desc;
+  document.getElementById('bossIntro').style.display='flex';
+}
+function closeBossIntro(){document.getElementById('bossIntro').style.display='none';gs=S.PLAY;document.getElementById('bossWrap').style.display='block';updateBossBar();}
+function defeatBoss(){
+  B.alive=false; document.getElementById('bossWrap').style.display='none';
+  score+=200+realm*50; document.getElementById('scoreEl').textContent=score;
+  for(let i=0;i<50;i++) addPts(B.x,B.y,'#f0c040',1,1.8); addRip(B.x,B.y,180);
+  setTimeout(()=>doTransform(),500);
+}
+function doTransform(){
+  evo=Math.min(evo+2,8); gs=S.TRANSFORM;
+  const nm=['AWAKENING','SCALES SHIMMER','FINS GROW','WHISKERS APPEAR','CLAWS FORM','DRAGON EMERGES','POWER FLOWS','ASCENSION','RYUU!'];
+  document.getElementById('trText').textContent=nm[Math.min(evo,8)];
+  document.getElementById('trSub').textContent=evo>=8?'YOU HAVE BECOME RYUU':'The ancient power flows through you...';
+  document.getElementById('transformScreen').style.display='flex';
+  updateEvoDots(); updateStageTag();
+  setTimeout(()=>{
+    document.getElementById('transformScreen').style.display='none';
+    realm++; enemies=[];bullets=[];
+    P.hp=Math.min(P.maxHp,P.hp+40); updateHpBar();
+    bossSpawned=false; bossT=0;
+    if(realm>4){
+      score+=1000;
+      document.getElementById('goTitle').textContent='ASCENDED';
+      document.getElementById('goSub').textContent='YOU HAVE BECOME RYUU';
+      document.getElementById('goScore').textContent='SCORE: '+score;
+      document.getElementById('goScreen').style.display='flex';
+      gs=S.OVER;
+    } else { gs=S.PLAY; }
+  },2600);
+}
+
+// ══════════════════════════════════════════
+//  UI
+// ══════════════════════════════════════════
+const maxB=()=>Math.min(150,Math.max(110,W*.3));
+function updateHpBar(){document.getElementById('hpFill').style.width=(P.hp/P.maxHp*maxB())+'px';}
+function updateKiBar(){document.getElementById('kiFill').style.width=(P.ki/P.maxKi*maxB())+'px';}
+function updateBossBar(){document.getElementById('bossFill').style.width=(B.hp/B.maxHp*100)+'%';document.getElementById('bossName').textContent=BDATA[B.type]?.en||'BOSS';}
+function updateEvoDots(){const c=document.getElementById('evoDots');c.innerHTML='';for(let i=0;i<9;i++){const d=document.createElement('div');d.className='evo-d'+(i<=evo?' lit':'');c.appendChild(d);}}
+function updateStageTag(){const f=['KOI','SHINING KOI','SCALED KOI','ELDER KOI','HALF-DRAGON','YOUNG DRAGON','RIVER DRAGON','ANCIENT DRAGON','RYUU 龍'],r=['REALM I','REALM II','REALM III','REALM IV','HEAVEN'];document.getElementById('stageEl').textContent=r[Math.min(realm-1,4)]+' · '+f[evo];}
+function drawTailBtn(){
+  const tc=document.getElementById('tailCd'),sz=Math.min(56,Math.max(46,W*.11));
+  tc.width=sz;tc.height=sz;
+  const c=tc.getContext('2d'),cx=sz/2,cy=sz/2,rad=sz/2-3;
+  c.clearRect(0,0,sz,sz);
+  c.beginPath();c.arc(cx,cy,rad,0,Math.PI*2);c.fillStyle='rgba(8,12,28,.88)';c.fill();c.strokeStyle='rgba(192,57,43,.32)';c.lineWidth=1.5;c.stroke();
+  const pct=1-P.tailCd/130;
+  c.beginPath();c.arc(cx,cy,rad,-Math.PI/2,-Math.PI/2+pct*Math.PI*2);c.strokeStyle=P.tailCd>0?'rgba(192,57,43,.48)':'rgba(192,57,43,.92)';c.lineWidth=3;c.stroke();
+  c.fillStyle=P.tailCd>0?'rgba(255,255,255,.28)':'rgba(255,255,255,.82)';
+  c.font=`bold ${Math.max(7,sz*.14)}px Cinzel,serif`;c.textAlign='center';c.textBaseline='middle';
+  c.fillText('TAIL',cx,cy-sz*.09);
+  c.font=`${Math.max(6,sz*.11)}px Cinzel,serif`;c.fillText('SLAM',cx,cy+sz*.09);
+}
+
+// ══════════════════════════════════════════
+//  GAME CONTROL
+// ══════════════════════════════════════════
+let eSpT=0,oSpT=0;
+function startGame(){
+  initAC();
+  ['goScreen','pauseScreen'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('mainMenu').style.display='none';
+  document.getElementById('hud').style.display='block';
+  score=0;frame=0;evo=0;realm=1;
+  enemies=[];bullets=[];parts=[];ripples=[];orbs=[];
+  P.x=W*.2;P.y=H*.55;P.hp=100;P.ki=0;P.inv=0;P.comboN=0;P.tailCd=0;P.atkT=0;
+  B.alive=false;bossSpawned=false;bossT=0;eSpT=0;oSpT=0;
+  document.getElementById('bossWrap').style.display='none';
+  document.getElementById('kiBtn').classList.remove('ready');
+  document.getElementById('scoreEl').textContent='0';
+  updateHpBar();updateKiBar();updateEvoDots();updateStageTag();
+  gs=S.PLAY; if(eid) cancelAnimationFrame(eid); loop();
+}
+function showMenu(){
+  gs=S.MENU;
+  document.getElementById('mainMenu').style.display='flex';
+  document.getElementById('goScreen').style.display='none';
+  document.getElementById('pauseScreen').style.display='none';
+  document.getElementById('hud').style.display='none';
+  document.getElementById('bossWrap').style.display='none';
+}
+function toggleHelp(){const h=document.getElementById('helpBox');h.style.display=h.style.display==='none'?'block':'none';}
+function togglePause(){
+  if(gs===S.PLAY){gs=S.PAUSE;document.getElementById('pauseScreen').style.display='flex';}
+  else if(gs===S.PAUSE){gs=S.PLAY;document.getElementById('pauseScreen').style.display='none';}
+}
+function doGameOver(){
+  gs=S.OVER;
+  document.getElementById('goTitle').textContent='FALLEN';
+  document.getElementById('goSub').textContent='THE RIVER CLAIMS YOU';
+  document.getElementById('goScore').textContent='SCORE: '+score;
+  document.getElementById('goScreen').style.display='flex';
+}
+
+// ══════════════════════════════════════════
+//  UPDATE
+// ══════════════════════════════════════════
+function update(){
+  if(gs!==S.PLAY) return;
+  frame++;
+  const ps=P.spd*(1+evo*.08);
+  let nx=P.x,ny=P.y;
+  if(keys['ArrowLeft']||keys['KeyA']) nx-=ps;
+  if(keys['ArrowRight']||keys['KeyD']) nx+=ps;
+  if(keys['ArrowUp']||keys['KeyW']) ny-=ps*.8;
+  if(keys['ArrowDown']||keys['KeyS']) ny+=ps*.8;
+  if(touching&&tx!==null){const ddx=tx-P.x,ddy=ty-P.y,dd=Math.hypot(ddx,ddy);if(dd>12){nx+=ddx/dd*ps*1.4;ny+=ddy/dd*ps*.8;}}
+  P.x=Math.max(P.w*.5,Math.min(W-P.w*.5,nx));
+  P.y=Math.max(H*.05,Math.min(H*.88,ny));
+  P.swimA=Math.sin(frame*.12)*.15; P.finP+=.1;
+  if(P.atkT>0){P.atkT--;if(P.atkT<=0)P.isAtk=false;}
+  if(P.inv>0) P.inv--;
+  if(P.tailCd>0) P.tailCd--;
+  if(P.comboT>0){P.comboT--;if(P.comboT<=0)P.comboN=0;}
+  // Spawns
+  eSpT++; if(eSpT>Math.max(55,210-realm*18-evo*4)){eSpT=0;spawnE();}
+  oSpT++; if(oSpT>290){oSpT=0;spawnOrb();}
+  if(!bossSpawned&&!B.alive){bossT++;if(bossT>650+score*.3){bossT=0;bossSpawned=true;spawnBoss();}}
+  if(!B.alive) bossSpawned=false;
+  // Enemies
+  enemies=enemies.filter(e=>e.hp>0);
+  enemies.forEach(en=>{
+    const ddx=P.x-en.x,ddy=P.y-en.y,dd=Math.hypot(ddx,ddy);
+    if(dd>0){en.vx+=ddx/dd*.045;en.vy+=ddy/dd*.045;}
+    en.vx*=.95;en.vy*=.95;en.x+=en.vx;en.y+=en.vy;en.ph+=.05;
+    if(dd<en.r+P.w*.4&&P.inv<=0){sfx('hurt');P.hp-=7+realm;P.inv=45;P.ki=Math.max(0,P.ki-4);addPts(P.x,P.y,'#e74c3c',4,.7);en.hp-=5;updateHpBar();updateKiBar();if(P.hp<=0){doGameOver();return;}}
+  });
+  // Boss
+  if(B.alive){
+    B.pT++;
+    if(B.hp<B.maxHp*.5&&B.ph===1){B.ph=2;B.atkCd=30;}
+    if(B.hp<B.maxHp*.2&&B.ph===2){B.ph=3;B.atkCd=20;}
+    const bx=P.x-B.x,by=P.y-B.y,bd=Math.hypot(bx,by);
+    if(B.pat===0){if(bd>0){B.vx+=bx/bd*.055*B.ph;B.vy+=by/bd*.03*B.ph;}if(B.pT>160){B.pat=1;B.pT=0;}}
+    else if(B.pat===1){B.vx+=Math.cos(frame*.03)*.7;B.vy+=Math.sin(frame*.03)*.45;if(B.pT>130){B.pat=2;B.pT=0;}}
+    else{if(B.pT===1&&bd>0){B.vx=bx/bd*(2.5+B.ph);B.vy=by/bd*(2+B.ph)*.5;}if(B.pT>75){B.pat=0;B.pT=0;}}
+    B.vx*=.93;B.vy*=.93;
+    B.x=Math.max(B.w,Math.min(W-B.w,B.x+B.vx));
+    B.y=Math.max(H*.08,Math.min(H*.75,B.y+B.vy));
+    B.atkCd--;
+    if(B.atkCd<=0&&B.ph>=2){
+      B.atkCd=Math.max(28,75-B.ph*14);
+      const ang=Math.atan2(P.y-B.y,P.x-B.x);
+      for(let i=0;i<B.ph;i++){const sp=(i-(B.ph-1)/2)*.28;bullets.push({x:B.x,y:B.y,vx:Math.cos(ang+sp)*2.8,vy:Math.sin(ang+sp)*2,r:6,col:B.col,life:220});}
+    }
+    if(bd<P.w*.5+B.w*.4&&P.inv<=0){sfx('hurt');P.hp-=14+B.ph*5;P.inv=65;addPts(P.x,P.y,'#e74c3c',7,.9);updateHpBar();if(P.hp<=0) doGameOver();}
+    updateBossBar();
+  }
+  // Bullets
+  bullets=bullets.filter(b=>b.life>0);
+  bullets.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.life--;if(P.inv<=0&&Math.hypot(P.x-b.x,P.y-b.y)<b.r+P.w*.33){sfx('hurt');P.hp-=9+realm*2;P.inv=32;b.life=0;addPts(P.x,P.y,'#e74c3c',3,.6);updateHpBar();if(P.hp<=0) doGameOver();}});
+  // Orbs
+  orbs=orbs.filter(o=>o.life>0);
+  orbs.forEach(o=>{o.life--;o.bob+=.05;if(Math.hypot(P.x-o.x,P.y-o.y)<o.r+P.w*.5){sfx('orb');if(o.type==='ki') addKi(28);else{P.hp=Math.min(P.maxHp,P.hp+22);updateHpBar();}addPts(o.x,o.y,o.col,6,.8);o.life=0;score+=5;}});
+  // Particles/ripples/bg
+  parts=parts.filter(p=>p.life>0);
+  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vx*=.9;p.vy*=.9;p.life-=p.dec;});
+  ripples=ripples.filter(r=>r.life>0);
+  ripples.forEach(r=>{r.r+=(r.mR-r.r)*.08;r.life-=.03;});
+  bubbles.forEach(b=>{b.y-=b.spd;b.x+=b.dx;if(b.y<-.02){b.y=1.02;b.x=Math.random();}});
+  lines.forEach(l=>{l.y-=l.spd;if(l.y<-.05){l.y=1.05;l.len=.1+Math.random()*.3;}});
+  document.getElementById('scoreEl').textContent=score;
+  drawTailBtn();
+  const ce=document.getElementById('comboEl');
+  if(P.comboN>=2&&P.comboT>0){ce.textContent=P.comboN+'x COMBO';ce.style.opacity=(P.comboT/42).toString();}
+  else ce.style.opacity='0';
+}
+
+// ══════════════════════════════════════════
+//  DRAW
+// ══════════════════════════════════════════
+function evoCol(){
+  if(evo<=2) return{body:'#e8c5b0',fin:'#e74c3c',glow:'rgba(231,76,60,.38)'};
+  if(evo<=4) return{body:'#d4af37',fin:'#f0c040',glow:'rgba(240,192,64,.48)'};
+  if(evo<=6) return{body:'#c0392b',fin:'#f39c12',glow:'rgba(243,156,18,.55)'};
+  return{body:'#1a1a2e',fin:'#8e44ad',glow:'rgba(142,68,173,.75)'};
+}
+
+function drawBg(){
+  const rc=[['#0c1f35','#050910'],['#0c1829','#04080f'],['#1a0808','#090304'],['#040916','#020408']];
+  const c=rc[Math.min(realm-1,3)];
+  const g=ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,c[0]);g.addColorStop(1,c[1]);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const gg=ctx.createRadialGradient(W*.3,H*.4,0,W*.3,H*.4,W*.6);
+  gg.addColorStop(0,realm===3?'rgba(192,57,43,.05)':'rgba(52,152,219,.03)');
+  gg.addColorStop(1,'transparent');
+  ctx.fillStyle=gg;ctx.fillRect(0,0,W,H);
+  lines.forEach(l=>{ctx.beginPath();ctx.strokeStyle=`rgba(255,255,255,${l.op})`;ctx.lineWidth=.5;const sx=(l.y%1)*W*.7;ctx.moveTo(sx,l.y*H);ctx.lineTo(sx+l.len*W,l.y*H);ctx.stroke();});
+  bubbles.forEach(b=>{ctx.beginPath();ctx.arc(b.x*W,b.y*H,b.r,0,Math.PI*2);ctx.strokeStyle=`rgba(180,220,255,${b.op})`;ctx.lineWidth=.5;ctx.stroke();});
+}
+
+function drawPlayer(){
+  const c=evoCol();
+  const a=(P.inv>0&&Math.floor(P.inv/4)%2===0)?.25:1;
+  ctx.save();ctx.translate(P.x,P.y);ctx.rotate(P.swimA);ctx.globalAlpha=a;
+  const sc=1+evo*.07;ctx.scale(sc,sc);
+  const g=ctx.createRadialGradient(0,0,0,0,0,32);g.addColorStop(0,c.glow);g.addColorStop(1,'transparent');
+  ctx.fillStyle=g;ctx.fillRect(-36,-36,72,72);
+  const tw=Math.sin(P.finP)*8;
+  ctx.beginPath();ctx.moveTo(-P.w*.38,0);ctx.quadraticCurveTo(-P.w*.58,tw,-P.w*.68,tw*1.4);ctx.quadraticCurveTo(-P.w*.75,tw*2,-P.w*.68,tw*2.3);ctx.quadraticCurveTo(-P.w*.48,tw*1.9,-P.w*.38,0);
+  ctx.fillStyle=c.fin;ctx.globalAlpha=a*.75;ctx.fill();
+  ctx.globalAlpha=a;
+  ctx.beginPath();ctx.ellipse(0,0,P.w*.5,P.h*.5,0,0,Math.PI*2);
+  const bg=ctx.createLinearGradient(-P.w*.5,-P.h*.5,P.w*.5,P.h*.5);
+  bg.addColorStop(0,c.body);bg.addColorStop(.5,'#fff');bg.addColorStop(1,c.fin);
+  ctx.fillStyle=bg;ctx.fill();
+  if(evo>=2){ctx.globalAlpha=a*.27;for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(-P.w*.12+i*7,-P.h*.1,5,Math.PI,Math.PI*2);ctx.fillStyle=c.fin;ctx.fill();}ctx.globalAlpha=a;}
+  ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(P.w*.1,-P.h*.65-Math.sin(P.finP)*4,P.w*.2,-P.h*.28);ctx.fillStyle=c.fin;ctx.globalAlpha=a*.62;ctx.fill();ctx.globalAlpha=a;
+  if(evo>=5){ctx.lineWidth=1.5;ctx.strokeStyle=c.fin;ctx.globalAlpha=a*.68;
+    ctx.beginPath();ctx.moveTo(P.w*.43,-P.h*.18);ctx.quadraticCurveTo(P.w*.62,-P.h*.48+Math.sin(P.finP)*3,P.w*.76,-P.h*.38);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(P.w*.43,P.h*.18);ctx.quadraticCurveTo(P.w*.62,P.h*.48+Math.sin(P.finP)*3,P.w*.76,P.h*.38);ctx.stroke();ctx.globalAlpha=a;}
+  ctx.beginPath();ctx.arc(P.w*.28,-P.h*.14,2.5,0,Math.PI*2);ctx.fillStyle=evo>=6?'#8e44ad':'#000';ctx.fill();
+  ctx.beginPath();ctx.arc(P.w*.28+.7,-P.h*.14-.7,.9,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+  if(P.isAtk){ctx.beginPath();ctx.arc(P.w*.52,0,16,0,Math.PI*2);ctx.fillStyle='rgba(255,100,50,.42)';ctx.fill();}
+  ctx.restore();
+}
+
+function drawBoss(){
+  if(!B.alive) return;
+  ctx.save();ctx.translate(B.x,B.y);
+  const g=ctx.createRadialGradient(0,0,0,0,0,B.w*.8);g.addColorStop(0,B.col+'44');g.addColorStop(1,'transparent');
+  ctx.fillStyle=g;ctx.fillRect(-B.w,-B.h,B.w*2,B.h*2);
+  ctx.beginPath();ctx.ellipse(0,0,B.w*.5,B.h*.5,Math.sin(frame*.02)*.08,0,Math.PI*2);
+  const bg=ctx.createRadialGradient(0,0,0,0,0,B.w*.5);bg.addColorStop(0,'#555');bg.addColorStop(.5,B.col);bg.addColorStop(1,'#111');
+  ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle=B.col;ctx.lineWidth=2;ctx.stroke();
+  [[-B.w*.2],[B.w*.2]].forEach(([ex])=>{ctx.beginPath();ctx.arc(ex,-B.h*.2,5,0,Math.PI*2);ctx.fillStyle='#f0c040';ctx.fill();ctx.beginPath();ctx.arc(ex,-B.h*.2,2,0,Math.PI*2);ctx.fillStyle='#000';ctx.fill();});
+  for(let p=0;p<B.ph;p++){const a=(p/B.ph)*Math.PI*2+frame*.025;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(a)*B.w*.65,Math.sin(a)*B.h*.65);ctx.strokeStyle=B.col+'55';ctx.lineWidth=2.5;ctx.stroke();}
+  ctx.restore();
+}
+
+function drawEnemies(){
+  enemies.forEach(en=>{
+    ctx.save();ctx.translate(en.x,en.y);
+    const g=ctx.createRadialGradient(0,0,0,0,0,en.r*1.4);g.addColorStop(0,en.col+'28');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,en.r*1.4,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(0,Math.sin(en.ph)*2,en.r,0,Math.PI*2);ctx.fillStyle=en.col;ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.17)';ctx.lineWidth=1;ctx.stroke();
+    ctx.beginPath();ctx.arc(en.r*.28,-en.r*.2,en.r*.24,0,Math.PI*2);ctx.fillStyle='#f0c040';ctx.fill();
+    if(en.hp<en.mHp){const pct=en.hp/en.mHp;ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(-en.r,-en.r-7,en.r*2,3);ctx.fillStyle=pct>.5?'#2ecc71':pct>.25?'#f39c12':'#e74c3c';ctx.fillRect(-en.r,-en.r-7,en.r*2*pct,3);}
+    ctx.restore();
+  });
+}
+
+function drawBullets(){
+  bullets.forEach(b=>{ctx.save();ctx.translate(b.x,b.y);const g=ctx.createRadialGradient(0,0,0,0,0,b.r*2);g.addColorStop(0,b.col+'bb');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,b.r*2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(0,0,b.r,0,Math.PI*2);ctx.fillStyle=b.col;ctx.fill();ctx.restore();});
+}
+
+function drawOrbs(){
+  orbs.forEach(o=>{
+    const yy=o.y+Math.sin(o.bob)*5;
+    ctx.save();ctx.translate(o.x,yy);
+    const g=ctx.createRadialGradient(0,0,0,0,0,o.r*2.5);g.addColorStop(0,o.col+'ff');g.addColorStop(.5,o.col+'88');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,o.r*2.5,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.arc(0,0,o.r,0,Math.PI*2);ctx.fillStyle=o.col;ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.85)';ctx.font=`bold ${Math.max(7,o.r*.9)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(o.type==='ki'?'KI':'HP',0,0);
+    ctx.restore();
+  });
+}
+
+function drawParts(){parts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,p.sz*p.life,0,Math.PI*2);ctx.fillStyle=p.col+Math.floor(p.life*255).toString(16).padStart(2,'0');ctx.fill();});}
+function drawRips(){ripples.forEach(r=>{ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.strokeStyle=`rgba(180,220,255,${r.life*.32})`;ctx.lineWidth=1.5;ctx.stroke();});}
+function drawLabel(){
+  if(frame>200) return;
+  const nm=['REALM I — RIVER OF LIFE','REALM II — DARK WATERFALL','REALM III — SEA OF BLOOD','REALM IV — HEAVENLY GATE'];
+  const a=frame<60?frame/60:frame>140?(200-frame)/60:1;
+  ctx.save();ctx.font=`${Math.max(9,W*.028)}px Cinzel,serif`;ctx.fillStyle=`rgba(240,192,64,${a*.52})`;ctx.textAlign='center';ctx.fillText(nm[Math.min(realm-1,3)],W*.5,H*.92);ctx.restore();
+}
+
+// ══════════════════════════════════════════
+//  LOOP
+// ══════════════════════════════════════════
+function loop(){
+  if(gs===S.OVER||gs===S.MENU) return;
+  eid=requestAnimationFrame(loop);
+  update();
+  ctx.clearRect(0,0,W,H);
+  drawBg(); drawRips(); drawOrbs(); drawEnemies(); drawBoss(); drawBullets(); drawPlayer(); drawParts(); drawLabel();
+}
+</script>
+</body>
+</html>
